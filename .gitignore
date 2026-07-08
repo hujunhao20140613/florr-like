@@ -1,0 +1,13 @@
+# dependencies
+node_modules/
+
+# build output
+dist/
+
+# macOS
+.DS_Store
+**/.DS_Store
+
+# logs
+*.log
+npm-debug.log*

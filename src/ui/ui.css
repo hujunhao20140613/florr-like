@@ -1,0 +1,1064 @@
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #1a7d4a;
+  font-family: "Ubuntu", system-ui, sans-serif;
+  user-select: none;
+}
+#game {
+  display: block;
+  width: 100vw;
+  height: 100vh;
+}
+
+#ui-root {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+#ui-root > * {
+  pointer-events: auto;
+}
+
+/* --- 背包 / 合成 panels (florr.io style) ------------------------------ */
+#ui-panel {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(440px, 94vw);
+  max-height: 88vh;
+  display: flex;
+  flex-direction: column;
+  border-radius: 12px;
+  color: #fff;
+  padding: 14px 16px 16px;
+  box-shadow: 0 16px 50px rgba(0, 0, 0, 0.45);
+  font-weight: 700;
+}
+/* 背包 = blue, 合成 = brown wood */
+.panel-bag {
+  background: #4a8df0;
+  border: 3px solid #2f6fd0;
+}
+.panel-craft {
+  background: #b07a45;
+  border: 3px solid #8a5d32;
+}
+/* florr-style anchoring — these panels are NOT centered modals. 背包/合成 sit
+   in the lower-left above their toolbar buttons; 天赋 fills the left column. */
+.panel-bag,
+.panel-craft {
+  top: auto;
+  bottom: 92px;
+  left: 78px;
+  transform: none;
+  max-height: 72vh;
+}
+.panel-talents {
+  top: 70px;
+  bottom: 92px;
+  left: 78px;
+  transform: none;
+  width: min(560px, 82vw);
+  max-height: none;
+}
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  margin-bottom: 6px;
+}
+#ui-panel h2 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 700;
+  text-shadow: -1.5px -1.5px 0 rgba(0,0,0,.35), 1.5px -1.5px 0 rgba(0,0,0,.35), -1.5px 1.5px 0 rgba(0,0,0,.35), 1.5px 1.5px 0 rgba(0,0,0,.35);
+}
+.panel-x {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  border: none;
+  background: #e2574c;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.panel-x:hover {
+  background: #f06a5f;
+}
+.panel-sub {
+  text-align: center;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.92);
+  margin-bottom: 8px;
+}
+.bag-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.chk {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.chk input {
+  width: 15px;
+  height: 15px;
+  cursor: pointer;
+}
+.search {
+  flex: 1;
+  border: 2px solid rgba(0, 0, 0, 0.2);
+  border-radius: 6px;
+  padding: 5px 8px;
+  font-size: 13px;
+  font-family: inherit;
+  background: #fff;
+  color: #222;
+}
+.panel-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 4px 2px;
+  background: rgba(0, 0, 0, 0.12);
+  border-radius: 8px;
+}
+.rarity-head {
+  text-align: center;
+  font-size: 13px;
+  font-weight: 700;
+  margin: 8px 0 4px;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+.petal-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 7px;
+  padding: 2px 4px 6px;
+}
+.petal-card {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  border-radius: 8px;
+  border: 2px solid rgba(0, 0, 0, 0.18);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  cursor: pointer;
+}
+.petal-card:hover {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+.petal-card.disabled {
+  opacity: 0.4;
+  filter: grayscale(0.7);
+  cursor: not-allowed;
+}
+.petal-card.disabled:hover {
+  transform: none;
+  filter: grayscale(0.7);
+}
+.pc-icon {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 1px solid rgba(0, 0, 0, 0.25);
+}
+.pc-name {
+  font-size: 11px;
+  font-weight: 700;
+  color: #fff;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.5);
+}
+.pc-count {
+  position: absolute;
+  top: 2px;
+  right: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #fff;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.6);
+}
+.empty-note {
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.85);
+  padding: 14px 0;
+  text-align: center;
+}
+
+/* 合成 pentagon + button */
+.craft-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.craft-pentagon {
+  position: relative;
+  width: 200px;
+  height: 170px;
+  flex: none;
+}
+.craft-slot {
+  position: absolute;
+  width: 46px;
+  height: 46px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.22);
+  border: 2px solid rgba(0, 0, 0, 0.25);
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.craft-slot:nth-child(1) { left: 50%; top: 16%; }
+.craft-slot:nth-child(2) { left: 20%; top: 44%; }
+.craft-slot:nth-child(3) { left: 80%; top: 44%; }
+.craft-slot:nth-child(4) { left: 32%; top: 82%; }
+.craft-slot:nth-child(5) { left: 68%; top: 82%; }
+.craft-go {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.craft-btn {
+  background: #d9c08a;
+  border: 2px solid #a98a52;
+  border-radius: 8px;
+  color: #4a361b;
+  font-size: 17px;
+  font-weight: 700;
+  padding: 7px 24px;
+  cursor: pointer;
+}
+.craft-btn:hover {
+  background: #e7cf9b;
+}
+.craft-btn:disabled {
+  background: #9a8a6a;
+  color: #6b5e44;
+  cursor: not-allowed;
+}
+.craft-rate {
+  font-size: 13px;
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+.craft-info {
+  text-align: center;
+  font-size: 13px;
+  margin-bottom: 8px;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+.craft-warn {
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.85);
+  margin-top: 2px;
+}
+
+/* --- Bottom-left toolbar (背包 / 合成 / 图鉴 icon buttons) ------------ */
+#toolbar {
+  position: absolute;
+  left: 14px;
+  bottom: 64px;
+  display: none;
+  flex-direction: column;
+  gap: 8px;
+}
+/* 图鉴 lives top-left, shifted right of the 54px 设置 gear (corner-btns). */
+#toolbar-top {
+  position: absolute;
+  left: 72px;
+  top: 10px;
+  display: none;
+  flex-direction: column;
+  gap: 8px;
+}
+.tool-btn {
+  /* The button art IS the florr.io screenshot (fill + border + hotkey tag),
+     so the element itself is chromeless. */
+  position: relative;
+  width: 58px;
+  border: none;
+  background: none;
+  padding: 0;
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  cursor: pointer;
+}
+.tool-btn:hover .tool-ico {
+  filter: brightness(1.12);
+}
+.tool-btn:active .tool-ico {
+  transform: translateY(2px);
+}
+.tool-ico {
+  width: 54px;
+  height: 54px;
+  object-fit: contain;
+  image-rendering: auto;
+}
+/* Label only appears on hover, floating under the icon (no layout shift). */
+.tool-lbl {
+  display: none;
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  margin-top: 2px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
+}
+.tool-btn:hover .tool-lbl {
+  display: block;
+}
+
+/* --- 天赋 (talents, florr.io radial web) ----------------------------- */
+/* Wide bottom-anchored panel, matching florr's Talents screen position. */
+.panel-talents {
+  top: auto;
+  bottom: 10px;
+  left: 70px;
+  right: 10px;
+  width: auto;
+  height: min(66vh, 600px);
+  max-height: none;
+  transform: none;
+  padding: 10px 12px 12px;
+  overflow: hidden;
+  background: #c0564b;
+  border: 3px solid #9a4238;
+}
+/* TP counter pill, top-left over the web. */
+.tal-tp {
+  position: absolute;
+  top: 44px;
+  left: 16px;
+  z-index: 3;
+  font-size: 15px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.28);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+.tal-tp b {
+  color: #ffe65d;
+}
+/* Draggable viewport clipping the (larger) web canvas. Absolutely positioned
+   so it fills the panel regardless of the flex/block layout mode. */
+.tal-view {
+  position: absolute;
+  top: 44px;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  overflow: hidden;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.12);
+  cursor: grab;
+  touch-action: none;
+}
+.tal-view.grabbing {
+  cursor: grabbing;
+}
+.tal-canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+}
+.tal-lines {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+/* Dashed connectors between orbs (dotted, like florr). */
+.tconn3 {
+  stroke: rgba(255, 255, 255, 0.22);
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-dasharray: 1 14;
+  fill: none;
+}
+.tconn3.on {
+  stroke: rgba(255, 255, 255, 0.6);
+}
+/* The flower root the branches grow from. */
+.tal-root {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 66px;
+  height: 66px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 42%, #ffe36e, #ffcf3f);
+  border: 3px solid #e0b93a;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.3);
+}
+/* Circular talent orb. */
+.tnode3 {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  border: 3px solid rgba(0, 0, 0, 0.28);
+  background: #8b9096;
+  color: #fff;
+  font-family: inherit;
+  padding: 0;
+  cursor: default;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: none;
+}
+.tnode3-ic {
+  position: relative;
+  z-index: 1;
+  font-size: 24px;
+  line-height: 1;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
+}
+/* Red unlock-cost badge, top-right of the orb. */
+.tnode3-cost {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  z-index: 2;
+  font-size: 13px;
+  font-weight: 800;
+  color: #ff4d3d;
+  text-shadow:
+    -1px -1px 0 #3a1210, 1px -1px 0 #3a1210,
+    -1px 1px 0 #3a1210, 1px 1px 0 #3a1210;
+}
+.tnode3.owned {
+  background: var(--rc);
+  border-color: rgba(255, 255, 255, 0.35);
+}
+.tnode3.next {
+  background: #6fbf4f;
+  border-color: #9ff07a;
+  box-shadow: 0 0 0 3px rgba(126, 217, 87, 0.4), 0 0 14px rgba(126, 217, 87, 0.5);
+}
+.tnode3.future {
+  background: #6c7075;
+  opacity: 0.9;
+}
+.tnode3.reachable {
+  cursor: pointer;
+}
+.tnode3.reachable:hover {
+  filter: brightness(1.12);
+}
+/* Radial charge fill that grows over HOLD_MS while holding. */
+.tnode3::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.6);
+  transform: scale(0);
+  transform-origin: center;
+  pointer-events: none;
+}
+.tnode3.holding::after {
+  transform: scale(1);
+  transition: transform 1s linear;
+}
+/* Live derived stats, bottom-right (florr shows them here). */
+.tal-stats {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  z-index: 3;
+  text-align: right;
+  font-size: 13px;
+  line-height: 1.5;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+}
+.tal-stats b {
+  color: #9ff07a;
+}
+/* Talent hover tooltip extras (reuses #bestiary-tip shell). */
+.tip-desc {
+  font-size: 13px;
+  margin-top: 4px;
+  color: rgba(255, 255, 255, 0.92);
+}
+.tip-desc b {
+  color: #9ff07a;
+}
+.tip-foot {
+  font-size: 11px;
+  margin-top: 6px;
+  color: #ffe65d;
+}
+.tip-foot.owned {
+  color: #9be29b;
+}
+
+/* --- 生物图鉴 (bestiary, yellow) ------------------------------------- */
+.panel-bestiary {
+  width: min(680px, 96vw);
+  background: #b6b63d;
+  border: 3px solid #8f8f2d;
+}
+.bestiary-grid {
+  display: grid;
+  gap: 6px;
+  background: rgba(0, 0, 0, 0.1);
+}
+.mob-cell {
+  aspect-ratio: 1 / 1;
+  border-radius: 7px;
+  background: rgba(0, 0, 0, 0.12);
+}
+/* Leading per-row identifier: the mob art on a neutral tile. */
+.mob-icon {
+  aspect-ratio: 1 / 1;
+  border-radius: 7px;
+  background: rgba(0, 0, 0, 0.22);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.mob-icon canvas {
+  width: 100%;
+  height: 100%;
+}
+.mob-card {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  border-radius: 7px;
+  border: 2px solid rgba(0, 0, 0, 0.18);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.mob-card:hover {
+  filter: brightness(1.08);
+}
+.mob-canvas {
+  width: 100%;
+  height: 100%;
+}
+.mob-count {
+  position: absolute;
+  top: 1px;
+  right: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #fff;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.6);
+}
+
+/* Bestiary hover tooltip */
+#bestiary-tip {
+  position: fixed;
+  z-index: 50;
+  pointer-events: none;
+  width: 220px;
+  background: rgba(20, 26, 16, 0.94);
+  border: 2px solid rgba(255, 255, 255, 0.12);
+  border-radius: 10px;
+  padding: 10px 12px;
+  color: #fff;
+  font-weight: 700;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+}
+.tip-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.tip-name {
+  font-size: 17px;
+}
+.tip-count {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.6);
+}
+.tip-rarity {
+  font-size: 12px;
+  margin: 1px 0 6px;
+}
+.tip-stats {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.tip-stat {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+}
+.tip-stat span {
+  color: rgba(255, 255, 255, 0.7);
+}
+.tip-drops-head {
+  margin: 8px 0 4px;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.7);
+}
+.tip-drops {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.tip-drop {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.tip-drop-card {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 7px;
+  border-radius: 6px;
+  border: 1px solid rgba(0, 0, 0, 0.2);
+  flex: 1;
+}
+.tip-drop-card .pc-icon {
+  width: 14px;
+  height: 14px;
+}
+.tip-drop-card .pc-name {
+  font-size: 11px;
+}
+.tip-pct {
+  font-size: 12px;
+  min-width: 44px;
+  text-align: right;
+}
+
+/* --- Title / death screens (florr.io style) --------------------------- */
+#screen-root {
+  position: absolute;
+  inset: 0;
+}
+.screen {
+  position: absolute;
+  inset: 0;
+  font-family: "Ubuntu", system-ui, sans-serif;
+}
+.screen,
+.screen * {
+  pointer-events: none;
+}
+.screen button {
+  pointer-events: auto;
+}
+
+/* Shared florr text outline look. */
+.logo,
+.guest-label,
+.acc-hint,
+.death-killed-by,
+.death-killer,
+.collected-title {
+  color: #fff;
+  text-shadow:
+    -2px -2px 0 rgba(0, 0, 0, 0.5),
+    2px -2px 0 rgba(0, 0, 0, 0.5),
+    -2px 2px 0 rgba(0, 0, 0, 0.5),
+    2px 2px 0 rgba(0, 0, 0, 0.5);
+}
+
+/* Title screen (layout + colors matched to the real florr.io homepage) */
+.title-screen {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  /* The florr.io center cluster sits ~20px above true screen center. */
+  padding-bottom: 40px;
+}
+.acc-hint {
+  position: absolute;
+  top: 14px;
+  left: 16px;
+  font-size: 14px;
+  font-weight: 700;
+}
+/* position:relative lifts the center cluster into the positioned painting
+   order, above the earlier absolutely-positioned petal layer. */
+.logo {
+  position: relative;
+  margin: 0 0 30px;
+  font-size: 80px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+.title-start {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.guest-label {
+  font-size: 24px;
+  font-weight: 700;
+}
+.start-btn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #1dd129;
+  border: 3px solid #17a921;
+  border-radius: 6px;
+  color: #fff;
+  font-size: 21px;
+  font-weight: 700;
+  font-family: inherit;
+  padding: 6px 20px;
+  cursor: pointer;
+}
+.start-btn:hover {
+  filter: brightness(1.08);
+}
+.start-btn:active {
+  filter: brightness(0.95);
+}
+.play-tri {
+  width: 0;
+  height: 0;
+  border-left: 13px solid #fff;
+  border-top: 8px solid transparent;
+  border-bottom: 8px solid transparent;
+}
+/* Top-left corner buttons (设置 / 账号 / 更新日志) */
+.corner-btns {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  display: flex;
+  gap: 5px;
+}
+.corner-btn {
+  /* Sized to match the in-game 图鉴 icon (.tool-ico, 54×54). */
+  width: 54px;
+  height: 54px;
+  border-radius: 8px;
+  border: 3px solid;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.corner-btn svg {
+  width: 32px;
+  height: 32px;
+  fill: #fff;
+}
+.corner-btn:hover {
+  filter: brightness(1.08);
+}
+
+/* Settings panel (florr.io grey), anchored top-left under the corner buttons */
+.settings-panel {
+  position: absolute;
+  top: 72px;
+  left: 10px;
+  width: 340px;
+  max-height: calc(100vh - 76px);
+  overflow-y: auto;
+  background: #9b9b9b;
+  border: 3px solid #7d7d7d;
+  border-radius: 10px;
+  color: #fff;
+  padding: 12px 14px 14px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.4);
+  font-weight: 700;
+}
+.settings-panel .panel-head {
+  margin-bottom: 8px;
+}
+.settings-panel h2 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  text-shadow: -1.5px -1.5px 0 rgba(0, 0, 0, 0.3), 1.5px -1.5px 0 rgba(0, 0, 0, 0.3),
+    -1.5px 1.5px 0 rgba(0, 0, 0, 0.3), 1.5px 1.5px 0 rgba(0, 0, 0, 0.3);
+}
+.set-tabs {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.set-tab {
+  flex: 1;
+  padding: 6px 4px;
+  border-radius: 6px;
+  border: 2px solid rgba(0, 0, 0, 0.2);
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.set-tab:hover {
+  background: rgba(255, 255, 255, 0.28);
+}
+.set-tab.active {
+  background: rgba(255, 255, 255, 0.42);
+}
+.set-body {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+.set-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  cursor: pointer;
+  font-size: 14px;
+}
+.set-row input {
+  width: 16px;
+  height: 16px;
+  margin-top: 1px;
+  flex: none;
+  cursor: pointer;
+}
+.set-lbl {
+  display: flex;
+  flex-direction: column;
+}
+.set-hint {
+  font-size: 11px;
+  font-weight: 400;
+  color: rgba(255, 255, 255, 0.78);
+  margin-top: 1px;
+}
+.set-select {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.set-slabel {
+  font-size: 14px;
+}
+.set-select select {
+  border: 2px solid rgba(0, 0, 0, 0.2);
+  border-radius: 6px;
+  padding: 5px 8px;
+  background: #fff;
+  color: #222;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.set-note {
+  font-size: 11px;
+  font-weight: 400;
+  color: rgba(255, 255, 255, 0.78);
+}
+
+/* White petals gliding left→right across the homepage background */
+.title-petals {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.drift-petal {
+  position: absolute;
+  left: -40px;
+  border-radius: 50%;
+  background: #fff;
+  border: 3px solid #dcdcdc;
+  animation-name: petal-slide;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+@keyframes petal-slide {
+  to {
+    transform: translateX(calc(100vw + 80px));
+  }
+}
+.footer {
+  position: absolute;
+  bottom: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 12px;
+  font-weight: 700;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+/* Death screen — the real dead flower stays visible in the world behind this,
+   so we only lightly darken and leave a gap in the middle for it. */
+.death-screen {
+  background: rgba(0, 0, 0, 0.14);
+}
+.death-center {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.death-text {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+/* Empty space over the in-world dead flower (which sits at screen center). */
+.death-flower-gap {
+  height: 130px;
+}
+.death-buttons {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+.death-killed-by {
+  font-size: 26px;
+  font-weight: 700;
+}
+.death-killer {
+  font-size: 40px;
+  font-weight: 700;
+  margin-top: -4px;
+}
+.continue-btn {
+  background: #62d752;
+  border: 3px solid #4caf3f;
+  border-radius: 10px;
+  color: #fff;
+  font-size: 22px;
+  font-weight: 700;
+  padding: 8px 30px;
+  box-shadow: 0 4px 0 #3f9433;
+}
+.continue-btn:hover {
+  background: #6ee35d;
+}
+.close-btn {
+  background: #4a4a4a;
+  border: none;
+  border-radius: 8px;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+  padding: 5px 18px;
+}
+.close-btn:hover {
+  background: #5c5c5c;
+}
+
+/* Collected-petals panel (top-right) */
+.collected-panel {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 250px;
+  background: rgba(10, 35, 22, 0.85);
+  border: 2px solid rgba(255, 255, 255, 0.12);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+.collected-title {
+  font-size: 16px;
+  font-weight: 700;
+  text-align: center;
+  margin-bottom: 8px;
+}
+.collected-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: center;
+}
+.pcard {
+  position: relative;
+  width: 52px;
+  height: 52px;
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border: 2px solid rgba(0, 0, 0, 0.18);
+}
+.pcard .pdot {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 1px solid rgba(0, 0, 0, 0.25);
+}
+.pcard .plabel {
+  font-size: 10px;
+  font-weight: 700;
+  color: #fff;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.5);
+}
+.pcard .pcount {
+  position: absolute;
+  top: 1px;
+  right: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  color: #fff;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.6);
+}
+.collected-empty {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.7);
+  text-align: center;
+  padding: 6px 0;
+}
+
+#ui-toast {
+  position: absolute;
+  top: 64px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 20px;
+  font-weight: bold;
+  opacity: 0;
+  transition: opacity 0.3s;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+  pointer-events: none;
+}
